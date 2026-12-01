@@ -1,5 +1,23 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Análisis histórico · Pluvia SCZ</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/analysis.css"></head><body>
-<header><h1>Análisis histórico</h1><nav><a href="/">Volver al mapa</a></nav></header><main>
-<form id="filters"><label>Territorio<select name="territory"><option value="city-v1">Santa Cruz y río Piraí</option><option value="pilot-v1">Piloto histórico</option></select></label><label>Motor<select name="motor"><option value="simulator">Simulador</option><option value="ml">ML</option></select></label><label>Versión del motor<input name="engineVersion" placeholder="Todas"></label><label>Lluvia desde (mm)<input name="minRain" type="number" value="0" min="0" max="300" required></label><label>Hasta (mm)<input name="maxRain" type="number" value="300" min="0" max="300" required></label><label>Mínimo de escenarios<input name="minSamples" value="3" type="number" min="1" required></label><button>Consultar historial</button></form>
-<p id="status" role="status"></p><section id="output" hidden><h2>Frecuencia de acumulación de al menos 50 mm</h2><p>Gris: cobertura insuficiente. De claro a oscuro: del 0 al 100 % de los escenarios consultados. Norte arriba. La frecuencia corresponde a los escenarios guardados.</p><div class="results"><canvas id="grid" aria-label="Mapa de frecuencia por celda"></canvas><div><button id="bridge" type="button" hidden>Consultar puente Foianini · marca roja</button><h3>Sectores por frecuencia</h3><p>Celdas vecinas que alcanzaron el umbral en al menos la mitad de los escenarios o con menor frecuencia. El porcentaje del sector cuenta los pares celda–escenario con cobertura. Se ordenan por extensión.</p><div id="zones"></div><h3>Primer cruce del umbral</h3><p id="crossings"></p><h3>Mayor índice medio</h3><p id="highest"></p></div></div><form id="inspect"><label>Fila<input id="row" type="number" min="1" value="1" required></label><label>Columna<input id="col" type="number" min="1" value="1" required></label><button>Consultar celda</button></form><p id="detail"></p><ul id="evidence"></ul></section>
-<section hidden id="admin"><h2>Observaciones y modelos</h2><p>El territorio elegido arriba se aplica a la importación y al entrenamiento. Subí un JSON con observaciones externas documentadas. Fila y columna comienzan en cero en el archivo.</p><a href="/static/observaciones-formato.json" download>Descargar plantilla JSON</a><form id="upload"><label>Lote de observaciones<input id="file" type="file" accept=".json" required></label><button>Validar e importar</button></form><form id="training"><label>Lote<select id="batch"><option value="">Solo catálogo sintético</option></select></label><label>Semilla<input id="seed" value="43" type="number" min="0" max="2147483647" required></label><button>Crear versión y entrenar</button></form><p id="notice" role="status"></p><div id="versions"></div></section></main><script src="/static/session.js"></script><script src="/static/analysis.js"></script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Análisis histórico · Pluvia SCZ</title>
+  <link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/analysis.css">
+</head>
+<body>
+<header><h1>Análisis histórico</h1><nav><a href="/">Volver al mapa</a></nav></header>
+<main>
+  <label for="territory">Territorio</label>
+  <select id="territory"><option value="city-v1">Santa Cruz y río Piraí</option><option value="pilot-v1">Piloto histórico</option></select>
+  <figure aria-labelledby="chart-title" aria-describedby="rule">
+    <h2 id="chart-title">¿Qué zonas se afectan con más frecuencia?</h2>
+    <p id="rule">Una zona cuenta como afectada cuando al menos el 10 % de su superficie alcanza 50 mm de acumulación máxima. Cada barra muestra en cuántas simulaciones ocurrió.</p>
+    <p id="status" role="status"></p>
+    <ol id="zones" aria-label="Zonas ordenadas de mayor a menor frecuencia"></ol>
+    <figcaption>Los nueve sectores se ubican por orientación dentro del área de reporte. Los porcentajes describen los escenarios simulados.</figcaption>
+  </figure>
+<details hidden id="admin"><summary>Observaciones y modelos · Administración</summary><p>Cada territorio ya tiene un modelo entrenado. Solo se crea otra versión cuando pulsás el botón de entrenamiento. Subí un JSON con observaciones externas documentadas. Fila y columna comienzan en cero en el archivo.</p><a href="/static/observaciones-formato.json" download>Descargar plantilla JSON</a><form id="upload"><label>Lote de observaciones<input id="file" type="file" accept=".json" required></label><button>Validar e importar</button></form><form id="training"><label>Lote<select id="batch"><option value="">Solo catálogo sintético</option></select></label><label>Semilla<input id="seed" value="43" type="number" min="0" max="2147483647" required></label><button>Crear versión y entrenar</button></form><p id="notice" role="status"></p><div id="versions"></div></details>
+</main>
+<script src="/static/session.js"></script><script src="/static/analysis.js"></script>
+</body></html>

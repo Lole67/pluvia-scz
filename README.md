@@ -329,7 +329,9 @@ Los derivados FABDEM conservan las condiciones CC BY-NC-SA 4.0. Consulta `DATA_S
 
 ## Análisis histórico y actualización del modelo
 
-Abrí **Análisis histórico** desde el mapa. Usá el mismo territorio y motor de las ejecuciones que guardaste. Con tres configuraciones distintas se habilita la comparación de frecuencias con el mínimo inicial. La lluvia y la versión de motor permiten acotar la muestra. Seleccioná una celda para consultar sus identificadores y máximos. Una repetición del mismo escenario cuenta una vez por celda. El administrador ve todas las ejecuciones y cada cliente ve las propias.
+Abrí **Análisis histórico** desde el mapa. El gráfico ordena nueve sectores geográficos del reporte por la cantidad de escenarios en los que al menos el 10 % de su superficie alcanzó 50 mm de acumulación máxima. Usá el selector para cambiar de territorio. La ciudad y el piloto incluyen cada uno 70 simulaciones sintéticas precalculadas. Se suman los escenarios distintos del simulador físico de la misma versión que podés consultar en tu historial. Los polígonos de reporte no alteran la superficie de referencia del gráfico. Las intervenciones que cambian el cálculo sí cuentan como configuraciones diferentes.
+
+El resumen inicial se obtiene de las matrices del catálogo con `python scripts/prepare_zone_history.py` y se distribuye con el proyecto. La aplicación lo carga directamente. La API del gráfico es `GET /api/analysis/zones?territory=city-v1`.
 
 La sección **Observaciones y modelos** requiere rol administrador. Descargá la plantilla JSON, completala con una fuente externa verificable y elegí **Validar e importar**. El archivo usa filas y columnas desde cero. Una medida de acumulación máxima en milímetros admite los parámetros de lluvia, duración, saturación y drenaje del evento. Conservá como notas las observaciones sin etiqueta compatible. Las predicciones del sistema no son observaciones de campo.
 
