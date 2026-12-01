@@ -1,0 +1,20 @@
+#comparison { margin-bottom: 1rem; }
+.compare-controls, .comparison-maps { display: grid; gap: .85rem; align-items: end; }
+.compare-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; margin-top: 1rem; }
+.compare-controls select { display: block; width: 100%; margin-top: .3rem; }
+.compare-controls button { margin: 0; }
+.comparison-maps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.comparison-maps figure { margin: 0; min-width: 0; }
+.comparison-maps figcaption, .comparison-metrics caption { font-weight: 650; text-align: left; padding-bottom: .4rem; }
+.comparison-maps svg { display: block; width: 100%; height: auto; background: #e1e5e6; border: 1px solid #acb8bd; }
+.comparison-maps rect { cursor: pointer; }
+.comparison-maps .comp-selected { stroke: #141b21; stroke-width: .16; }
+#compare-legends p { display: flex; gap: .35rem .8rem; align-items: center; flex-wrap: wrap; margin: .55rem 0; }
+#compare-legends span { display: inline-flex; gap: .25rem; align-items: center; }
+.comparison-metrics { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.comparison-metrics th, .comparison-metrics td { padding: .4rem; border-bottom: 1px solid #cdd4d6; text-align: right; }
+.comparison-metrics th:first-child { text-align: left; }
+@media (max-width: 720px) {
+  .compare-controls, .comparison-maps { grid-template-columns: 1fr; }
+  .comparison-maps svg { max-width: 22rem; }
+}

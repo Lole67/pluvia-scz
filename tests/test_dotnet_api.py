@@ -5,6 +5,7 @@ PLUVIA_TEST_TRANSPORT=memory runs the same ASP.NET middleware/endpoints without 
 """
 from contextlib import contextmanager
 from pathlib import Path
+import base64
 import json
 import os
 import shutil
@@ -45,6 +46,8 @@ class Client:
         raw = response.read()
         self.last_headers = dict(response.headers)
         assert response.status == expected, (path, response.status, raw[:1000])
+        if response.headers.get_content_type() == 'application/pdf':
+            return raw
         if as_text:
             return raw.decode('utf-8-sig')
         return json.loads(raw) if raw else None
@@ -68,6 +71,8 @@ class MemoryClient(Client):
         reply = json.loads(raw)
         self.last_headers = reply['headers']
         assert reply['status'] == expected, (path, reply)
+        if any(k.lower() == 'content-type' and v.startswith('application/pdf') for k, v in self.last_headers.items()):
+            return base64.b64decode(reply['body'], validate=True)
         if as_text:
             return reply['body']
         return json.loads(reply['body']) if reply['body'] else None
@@ -137,6 +142,22 @@ def test_swagger_auth_roles_and_session_revocation(api):
     assert '/api/scenarios/{id}/simulate' in schema['paths']
     assert schema['components']['securitySchemes']['Bearer']['scheme'] == 'bearer'
     assert set(schema['components']['schemas']['ScenarioInput']['required']) == set(PARAMS)
+    paths = schema['paths']
+    views = [param for path in paths.values() for op in path.values()
+             for param in op.get('parameters', []) if param['name'] == 'view']
+    assert len(views) == 6 and all(p['example'] == 'summary' for p in views)
+    assert 'source_scenario_id' in schema['components']['schemas']['ScenarioRequest']['properties']
+    assert 'city-v1' in paths['/api/territory']['get']['description']
+    for endpoint in ('compare', 'contrast-models'):
+        op = paths['/api/runs/' + endpoint]['get']
+        assert {p['name'] for p in op['parameters'] if p.get('required')} == {'a', 'b'}
+        assert '409' in op['responses']
+    report = paths['/api/runs/{id}/report.pdf']['get']['responses']
+    assert report['200']['content']['application/pdf']['schema']['format'] == 'binary'
+    assert 'application/json' in report['404']['content']
+    history = paths['/api/runs']['get']['responses']['200']['content']['application/json']['schema']
+    assert any(v.get('type') == 'array' for v in history['oneOf'])
+    assert any(v.get('$ref', '').endswith('/HistoryResponse') for v in history['oneOf'])
     api.call('GET', '/api/runs', expected=401)
     api.call('POST', '/api/auth/login', dict(username='testadmin', password='bad'), expected=401)
     admin = api.login()
@@ -174,7 +195,9 @@ def test_simulation_history_and_immutable_snapshot(api):
     for key in ('maximum_mm', 'final_mm', 'index'):
         np.testing.assert_array_equal(run[key], reference[key])
     assert sum(run['summary']['category_area_km2'].values()) == 16
-    api.call('PUT', f'/api/scenarios/{scenario}', dict(name='Changed', parameters=dict(PARAMS, rain_mm=100)), owner)
+    changed = dict(name='Changed', parameters=dict(PARAMS, rain_mm=100))
+    api.call('PUT', f'/api/scenarios/{scenario}', changed, owner, 409)
+    api.call('POST', '/api/scenarios', dict(changed, source_scenario_id=scenario), owner, 201)
     loaded = api.call('GET', '/api/runs/' + run['run_id'], token=owner)
     assert loaded['scenario'] == PARAMS
     assert loaded['run_id'] == run['run_id']
@@ -344,8 +367,8 @@ def test_scenario_crud_relationship_errors_and_persistence(tmp_path):
         assert api.call('GET', '/api/scenarios/' + scenario, token=token)['name'] == 'Persistente'
         assert api.call('GET', f'/api/scenarios/{scenario}/simulations', token=token) == []
         updated = dict(PARAMS, duration_h=.1)
-        api.call('PUT', '/api/scenarios/' + scenario, dict(name='Editado', parameters=updated), token)
-        assert api.call('GET', '/api/scenarios/' + scenario, token=token)['parameters'] == updated
+        api.call('PUT', '/api/scenarios/' + scenario, dict(name='Editado', parameters=updated), token, 409)
+        assert api.call('GET', '/api/scenarios/' + scenario, token=token)['parameters'] == PARAMS
         api.call('POST', '/api/runs', {'scenario_id': 'missing'}, token, 400)
         api.call('POST', '/api/runs', {}, token, 400)
         for method in ('GET', 'PUT', 'DELETE'):
@@ -360,11 +383,11 @@ def test_scenario_crud_relationship_errors_and_persistence(tmp_path):
         api.call('GET', '/api/scenarios/' + disposable, token=token, expected=404)
     with server(directory) as api:
         token = api.login()
-        assert api.call('GET', '/api/scenarios/' + scenario, token=token)['name'] == 'Editado'
+        assert api.call('GET', '/api/scenarios/' + scenario, token=token)['name'] == 'Persistente'
         assert api.call('GET', '/api/runs/' + run['run_id'], token=token)['maximum_mm'] == run['maximum_mm']
         api.call('GET', '/api/scenarios/' + disposable, token=token, expected=404)
     with sqlite3.connect(directory / 'pluvia.sqlite3') as db:
-        assert db.execute('SELECT COUNT(*) FROM __EFMigrationsHistory').fetchone()[0] == 2
+        assert db.execute('SELECT COUNT(*) FROM __EFMigrationsHistory').fetchone()[0] == 3
         assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
         assert db.execute('PRAGMA foreign_key_check').fetchall() == []
 
@@ -378,6 +401,7 @@ def test_scenario_owner_permissions(api):
     for path in (f'/api/scenarios/{scenario}', f'/api/scenarios/{scenario}/simulations'):
         api.call('GET', path, token=bob, expected=404)
     api.call('DELETE', f'/api/scenarios/{scenario}', token=bob, expected=404)
+    api.call('POST', '/api/scenarios', dict(name='Copia', parameters=PARAMS, source_scenario_id=scenario), bob, 404)
     api.call('POST', '/api/runs', {'scenario_id': scenario}, bob, 400)
     assert api.call('GET', f'/api/scenarios/{scenario}', token=admin)['name'] == 'Privado'
     api.call('DELETE', f'/api/scenarios/{scenario}', token=alice, expected=204)
@@ -391,6 +415,7 @@ def test_adopt_pre_ef_database_without_changing_existing_rows(tmp_path):
     tables = ('users', 'sessions', 'attempts', 'scenarios', 'simulations', 'results', 'metadata')
     with sqlite3.connect(directory / 'pluvia.sqlite3') as db:
         before = {t: db.execute(f'SELECT * FROM {t} ORDER BY rowid').fetchall() for t in tables}
+        db.execute('DROP TABLE scenario_origins')
         db.execute('DROP TABLE __EFMigrationsHistory')
     # The previous release has the same tables, but no EF history table.
     with server(directory):
@@ -398,11 +423,40 @@ def test_adopt_pre_ef_database_without_changing_existing_rows(tmp_path):
     with sqlite3.connect(directory / 'pluvia.sqlite3') as db:
         after = {t: db.execute(f'SELECT * FROM {t} ORDER BY rowid').fetchall() for t in tables}
         assert before == after
-        assert db.execute('SELECT COUNT(*) FROM __EFMigrationsHistory').fetchone()[0] == 2
+        assert db.execute('SELECT COUNT(*) FROM __EFMigrationsHistory').fetchone()[0] == 3
     backups = list((directory / 'backups').glob('before-ef-*/pluvia.sqlite3'))
     assert len(backups) == 1
     with sqlite3.connect(backups[0]) as db:
         assert db.execute('SELECT payload FROM results WHERE simulation_id=?', (run['run_id'],)).fetchone()[0] == before['results'][0][1]
+
+
+def test_duplicate_preserves_source_runs_and_changes_across_restart(tmp_path):
+    directory = tmp_path / 'copies'
+    triangle = [[8, 8], [10, 8], [8, 10]]
+    original = dict(PARAMS, rain_profile=[70, 30], report_polygon=triangle,
+                    drain_polygon=triangle, local_mmh=5, prefer_ml=True)
+    with server(directory) as api:
+        token = api.login()
+        source = api.call('POST', '/api/scenarios', dict(name='A', parameters=original), token, 201)
+        a = source['id']
+        copy = dict(name='B', parameters=dict(original, local_mmh=10), source_scenario_id=a)
+        b = api.call('POST', '/api/scenarios', copy, token, 201)
+        assert b['id'] != a and b['source_scenario_id'] == a
+        assert b['parameter_changes'] == {'local_mmh': {'from': 5, 'to': 10}}
+        identical = api.call('POST', '/api/scenarios', dict(copy, parameters=original), token, 201)
+        assert identical['parameter_changes'] == {} and identical['id'] not in (a, b['id'])
+        api.call('DELETE', f'/api/scenarios/{a}', token=token, expected=409)
+        api.call('DELETE', '/api/scenarios/' + identical['id'], token=token, expected=204)
+        results = [api.call('POST', f'/api/scenarios/{sid}/simulate', token=token, expected=201)
+                   for sid in (a, b['id'])]
+    with server(directory) as api:
+        token = api.login()
+        assert api.call('GET', '/api/scenarios/' + a, token=token) == source
+        assert api.call('GET', '/api/scenarios/' + b['id'], token=token) == b
+        for expected, sid, parameters in zip(results, (a, b['id']), (original, copy['parameters'])):
+            saved = api.call('GET', '/api/runs/' + expected['run_id'], token=token)
+            assert saved['scenario_id'] == sid and saved['scenario'] == parameters
+            assert saved['maximum_mm'] == expected['maximum_mm']
 
 
 def test_direct_runs_keep_snapshots_without_creating_saved_scenarios(tmp_path):
@@ -415,3 +469,185 @@ def test_direct_runs_keep_snapshots_without_creating_saved_scenarios(tmp_path):
             result = api.call('GET', '/api/runs/' + run['run_id'], token=token)
             assert result.get('scenario_id') is None
             assert result['scenario']['rain_mm'] == PARAMS['rain_mm']
+
+
+def test_compare_saved_runs_after_restart(tmp_path):
+    directory = tmp_path / 'comparison'
+    polygon = [[8, 8], [12, 8], [12, 12], [8, 12]]
+    base = dict(PARAMS, drain_polygon=polygon, local_mmh=5)
+    with server(directory) as api:
+        token = api.login()
+        a, b = [api.call('POST', '/api/simulate', dict(base, local_mmh=rate), token, 201)
+                for rate in (5, 10)]
+    with server(directory) as api:
+        token = api.login()
+        path = '/api/runs/compare?a=' + a['run_id'] + '&b='
+        comparison = api.call('GET', path + b['run_id'], token=token)
+        delta = np.array(b['maximum_mm']) - np.array(a['maximum_mm'])
+        np.testing.assert_array_equal(comparison['delta_mm'], delta)
+        assert delta[8, 8] == pytest.approx(-0.284620446, abs=1e-8)
+        weights = np.array(a['report_weights'])
+        assert comparison['report_ha'] == 1600
+        assert comparison['mean_delta_mm'] == pytest.approx(np.average(delta, weights=weights))
+        for role, run in [('a', a), ('b', b)]:
+            peak = np.array(run['maximum_mm'])
+            assert comparison[role]['run_id'] == run['run_id']
+            assert comparison[role]['area_ge50_ha'] == pytest.approx(weights[peak >= 50].sum() * 6.25)
+        identical = api.call('GET', path + a['run_id'], token=token)
+        assert not np.any(identical['delta_mm'])
+        assert identical['mean_delta_mm'] == identical['area_ge50_delta_ha'] == 0
+        assert len(api.call('GET', '/api/runs', token=token)) == 2
+        api.call('GET', path + 'missing', token=token, expected=404)
+        api.call('POST', '/api/users', dict(username='analista', name='Analista', password=PASSWORD, role='client'), token, 201)
+        api.call('GET', path + b['run_id'], token=api.login('analista'), expected=404)
+
+
+def test_compare_partial_coverage_and_incompatible_runs(api):
+    token = api.login()
+    triangle = [[8, 8], [9, 8], [8, 9]]
+    def run(points, **values):
+        return api.call('POST', '/api/simulate', dict(PARAMS, report_polygon=points, **values), token, 201)
+    a = run(triangle)
+    path = '/api/runs/compare?a=' + a['run_id'] + '&b='
+    same_area = run(triangle[::-1], rain_mm=150)
+    response = api.call('GET', path + same_area['run_id'], token=token)
+    assert response['report_ha'] == pytest.approx(3.125)
+    assert response['b']['mean_mm'] == pytest.approx(same_area['maximum_mm'][8][8])
+    for other, reason in [(run([[8, 8], [9, 8], [9, 9]]), 'polígonos'),
+                          (run([[9, 9], [10, 9], [9, 10]]), 'áreas'),
+                          (run(triangle, prefer_ml=True), 'motor')]:
+        assert reason in api.call('GET', path + other['run_id'], token=token, expected=409)['error']
+
+
+def test_compare_reports_why_historical_data_is_unusable(tmp_path):
+    directory = tmp_path / 'historical'
+    with server(directory) as api:
+        token = api.login()
+        a, b = [api.call('POST', '/api/simulate', PARAMS, token, 201) for _ in range(2)]
+        url = f"/api/runs/compare?a={a['run_id']}&b={b['run_id']}"
+        with sqlite3.connect(directory / 'pluvia.sqlite3') as db:
+            for key, value, reason in [('territory_version', 'otro-piloto', 'territorial'),
+                                       ('engine_version', 'otro-motor', 'motor'),
+                                       ('index_version', 'otra-escala', 'escala'),
+                                       ('report_weights', None, 'fracciones'),
+                                       ('maximum_mm', [[1]], 'malla')]:
+                db.execute('UPDATE results SET payload=? WHERE simulation_id=?',
+                           (json.dumps(dict(b, **{key: value})), b['run_id']))
+                db.commit()
+                assert reason in api.call('GET', url, token=token, expected=409)['error']
+            db.execute("UPDATE simulations SET status='failed' WHERE id=?", (b['run_id'],))
+            db.commit()
+            assert 'completadas' in api.call('GET', url, token=token, expected=409)['error']
+
+
+def test_city_pirai_coverage_and_history(tmp_path):
+    from pyproj import Transformer
+    folder = tmp_path / 'city'
+    with server(folder) as api:
+        token = api.login()
+        meta = api.call('GET', '/api/territory?id=city-v1', token=token)
+        m = meta['manifest']
+        rows, cols = m['shape']
+        assert (rows, cols) == (152, 136)
+        assert len(meta['geojson']['features']) == rows * cols
+        assert 200 < m['built_km2_in_report'] < m['report_area_km2'] == 1152
+        assert m['domain_area_km2'] == 1292
+        x, y = Transformer.from_crs(4326, 32720, always_xy=True).transform(-63.2119167, -17.7499167)
+        west, north = m['origin_west_north']
+        col, row = int((x-west)/250), int((north-y)/250)
+        bridge = meta['geojson']['features'][row * cols + col]['properties']
+        assert bridge['report'] and bridge['land_cover_pct'].get('80', 0) > 0
+        polygon = [[col,row],[col+2,row],[col,row+2]]
+        params = dict(PARAMS, territory='city-v1', report_polygon=polygon)
+        saved = api.call('POST', '/api/scenarios', dict(name='Piraí', parameters=params), token, 201)
+        a = api.call('POST', '/api/scenarios/'+saved['id']+'/simulate', token=token, expected=201)
+        assert np.shape(a['maximum_mm']) == (rows,cols) and a['territory_version'] == m['version']
+        assert a['summary']['report_km2'] == pytest.approx(.125)
+        assert a['ledger'][-1]['rain_m3'] == pytest.approx(50/1000 * 1292e6)
+        assert abs(a['ledger'][-1]['residual_m3']) <= a['tolerance_m3']
+        b = api.call('POST', '/api/simulate', dict(params, drain_polygon=polygon, local_mmh=20), token, 201)
+        ml = api.call('POST', '/api/simulate', dict(params, prefer_ml=True), token, 201)
+        assert ml['motor'] == 'ml' and ml['engine_version'] != a['engine_version']
+        legacy = api.call('POST', '/api/simulate', PARAMS, token, 201)
+        api.call('POST','/api/simulate',dict(params,report_polygon=[[0,0],[cols+1,0],[0,1]]),token,400)
+    with server(folder) as api:
+        token = api.login()
+        url = '/api/runs/compare?a='+a['run_id']+'&b='
+        city_runs = api.call('GET','/api/runs?territory=city-v1',token=token)
+        assert {r['run_id'] for r in city_runs} == {a['run_id'], b['run_id'], ml['run_id']}
+        assert all(r['elapsed_s'] > 0 for r in city_runs)
+        assert [r['run_id'] for r in api.call('GET','/api/runs?territory=pilot-v1',token=token)] == [legacy['run_id']]
+        assert api.call('GET','/api/scenarios?territory=pilot-v1',token=token) == []
+        cmp = api.call('GET',url+b['run_id'],token=token)
+        assert cmp['report_ha'] == pytest.approx(12.5)
+        np.testing.assert_allclose(cmp['delta_mm'],np.array(b['maximum_mm'])-a['maximum_mm'])
+        api.call('GET',url+legacy['run_id'],token=token,expected=409)
+        diagnostic = '/api/runs/contrast-models?a='+a['run_id']+'&b='+ml['run_id']
+        contrast = api.call('GET', diagnostic, token=token)
+        np.testing.assert_allclose(contrast['delta_mm'], np.array(ml['maximum_mm']) - a['maximum_mm'])
+        api.call('GET', diagnostic.replace(a['run_id'], b['run_id']), token=token, expected=409)
+        api.call('GET', url+ml['run_id'], token=token, expected=409)
+        for run in (a, ml, legacy):
+            report_path = '/api/runs/'+run['run_id']+'/report.pdf'
+            pdf = api.call('GET', report_path, token=token)
+            assert pdf.startswith(b'%PDF-') and pdf.rstrip().endswith(b'%%EOF')
+        api.call('GET', report_path, expected=401)
+        api.call('POST', '/api/users', dict(username='lector', name='Lector', password=PASSWORD, role='client'), token, 201)
+        api.call('GET', report_path, token=api.login('lector'), expected=404)
+        assert api.call('GET','/api/runs/'+legacy['run_id'],token=token)['territory_version'] == legacy['territory_version']
+
+def test_analysis_frequency_first_crossing_evidence_and_visibility(api):
+    admin = api.login()
+    api.call('POST', '/api/users', dict(username='viewer', name='Viewer', password=PASSWORD, role='client'), admin, 201)
+    viewer = api.login('viewer')
+    path = '/api/analysis?territory=pilot-v1&minSamples=2'
+    api.call('GET', path, expected=401)
+    runs = [api.call('POST','/api/simulate',dict(PARAMS,rain_mm=rain),admin,201) for rain in (0,0,100)]
+    result = api.call('GET', path+'&grid=true', token=admin)
+    assert (result['configs'],result['runs']) == (2,3)
+    assert result['first_crossings']
+    i = result['first_crossings'][0]
+    r,c = divmod(i,result['cols'])
+    assert (result['count'][i],result['hits'][i]) == (2,1)
+    assert result['mean_mm'][i] == pytest.approx(runs[2]['maximum_mm'][r][c]/2,abs=.006)
+    evidence = api.call('GET',path+f'&row={r}&col={c}',token=admin)['scenarios']
+    assert {a['run_id'] for a in evidence} == {a['run_id'] for a in runs[1:]}
+    assert api.call('GET',path,token=viewer)['runs']==0
+    assert api.call('GET',path+'&engineVersion=unknown',token=admin)['configs']==0
+    assert api.call('GET',path+'&minRain=101',token=admin)['configs']==0
+    assert 'count' not in api.call('GET',path,token=admin)
+    assert 'analysis.js' in api.call('GET','/analysis',token=admin,as_text=True)
+
+
+def test_import_train_activate_and_permissions(api):
+    admin = api.login()
+    api.call('POST','/api/users',dict(username='reader',name='Reader',role='client',password=PASSWORD),admin,201)
+    reader = api.login('reader')
+    base = '/api/admin/research'
+    batch = dict(territory='pilot-v1')
+    model = json.loads((ROOT/'data/pilot-v1/ml/model.json').read_text('utf8'))
+    r,c = divmod(model['blocks'][0][0],4)
+    event = dict(PARAMS,territory='pilot-v1',rain_mm=49)
+    obs = dict(row=r*6,col=c*6,source='Estación de prueba',origin='instrumento',confidence=0.9,
+               observed_at='2020-01-15T18:00:00-04:00',note='Medición de prueba',maximum_mm=12,event=event)
+    batch['observations'] = [obs,dict(obs,event=None,maximum_mm=None,note='Nota de campo')]
+    api.call('POST',base+'/observations',batch,reader,403)
+    api.call('POST',base+'/observations',dict(batch,observations=[obs,dict(obs,row=999)]),admin,400)
+    assert api.call('GET',base+'?territory=pilot-v1',token=admin)['batches']==[]
+    saved = api.call('POST',base+'/observations',batch,admin)
+    assert api.call('POST',base+'/observations',batch,admin)==saved
+    assert api.call('GET',base+'/observations/'+saved['batch_id']+'?territory=pilot-v1',token=admin)['observations'][0]['row']==r*6
+    request = dict(territory='pilot-v1',seed=42,batch_id=saved['batch_id'])
+    api.call('POST',base+'/train',request,reader,403)
+    version = api.call('POST',base+'/train',request,admin)
+    assert version['observation_counts']==dict(imported=2,used_for_training=1,descriptive=1,held_out_or_incompatible=0)
+    assert version['eligible'] and version['scenarios']>60
+    note_only = api.call('POST',base+'/observations',dict(batch,observations=batch['observations'][1:]),admin)
+    api.call('POST',base+'/train',dict(request,batch_id=note_only['batch_id']),admin,422)
+    assert len(api.call('GET',base+'?territory=pilot-v1',token=admin)['versions'])==1
+    assert api.call('GET',base+'?territory=pilot-v1',token=admin)['active_version']=='incluida'
+    activate = base+'/versions/'+version['dataset_version']+'/activate?territory=pilot-v1'
+    api.call('POST',activate,{},reader,403)
+    api.call('POST',activate,{},admin)
+    run = api.call('POST','/api/simulate?view=summary',dict(PARAMS,prefer_ml=True),admin,201)
+    assert (run['motor'],run['engine_version'])==('ml',version['model_version'])

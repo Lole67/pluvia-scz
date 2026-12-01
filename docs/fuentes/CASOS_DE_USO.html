@@ -5,8 +5,8 @@
 <section>
 <small>PLUVIA SCZ · DISEÑO FUNCIONAL</small>
 <h1>Diagrama de casos de uso</h1>
-<svg viewBox="0 0 700 650">
-<rect x="132" y="5" width="435" height="626" rx="9" fill="#f4f8f8" stroke="#678"/>
+<svg viewBox="0 0 700 1025" style="max-height:195mm">
+<rect x="132" y="5" width="435" height="1013" rx="9" fill="#f4f8f8" stroke="#678"/>
 <text x="146" y="30">Aplicación web Pluvia SCZ</text>
 <g stroke="#215d64" fill="none" stroke-width="2">
 <circle cx="60" cy="261" r="8"/>
@@ -95,7 +95,10 @@
 </g>
 <ellipse cx="350" cy="602" rx="173" ry="18" fill="white" stroke="#267779"/>
 <text x="350" y="607" text-anchor="middle" font-size="16">Usuarios</text>
-</svg>
+<g stroke="#65848a"><line x1="75" y1="277" x2="177" y2="642"/><line x1="620" y1="322" x2="523" y2="642"/></g><ellipse cx="350" cy="642" rx="173" ry="18" fill="white" stroke="#267779"/><text x="350" y="647" text-anchor="middle" font-size="16">Elegir cobertura territorial</text>
+<g stroke="#65848a"><line x1="75" y1="277" x2="177" y2="687"/><line x1="620" y1="322" x2="523" y2="687"/></g><ellipse cx="350" cy="687" rx="173" ry="18" fill="white" stroke="#267779"/><text x="350" y="692" text-anchor="middle" font-size="16">Duplicar como nuevo</text>
+<g stroke="#65848a"><line x1="75" y1="277" x2="177" y2="732"/><line x1="620" y1="322" x2="523" y2="732"/></g><ellipse cx="350" cy="732" rx="173" ry="18" fill="white" stroke="#267779"/><text x="350" y="737" text-anchor="middle" font-size="16">Comparar ejecuciones A, B y B − A</text>
+<g stroke="#65848a"><line x1="75" y1="277" x2="177" y2="777"/><line x1="620" y1="322" x2="523" y2="777"/></g><ellipse cx="350" cy="777" rx="173" ry="18" fill="white" stroke="#267779"/><text x="350" y="782" text-anchor="middle" font-size="16">Descargar informe PDF</text><line x1="75" y1="277" x2="177" y2="827" stroke="#65848a"/><line x1="620" y1="322" x2="523" y2="827" stroke="#65848a"/><ellipse cx="350" cy="827" rx="173" ry="18" fill="white" stroke="#267779"/><text x="350" y="832" text-anchor="middle" font-size="16">Consultar análisis histórico</text><line x1="620" y1="322" x2="523" y2="875" stroke="#65848a"/><ellipse cx="350" cy="875" rx="173" ry="18" fill="white" stroke="#267779"/><text x="350" y="880" text-anchor="middle" font-size="16">Importar observaciones</text><line x1="620" y1="322" x2="523" y2="923" stroke="#65848a"/><ellipse cx="350" cy="923" rx="173" ry="18" fill="white" stroke="#267779"/><text x="350" y="928" text-anchor="middle" font-size="16">Crear versión y entrenar</text><line x1="620" y1="322" x2="523" y2="971" stroke="#65848a"/><ellipse cx="350" cy="971" rx="173" ry="18" fill="white" stroke="#267779"/><text x="350" y="976" text-anchor="middle" font-size="16">Activar modelo evaluado</text></svg>
 <p>
 <b>Tu escenario</b> reúne la configuración de lluvia, suelo y drenaje, la selección del área, la opción de usar ML y el botón Simular. En una ejecución compatible, el actor ML recibe los parámetros y las variables del terreno y devuelve la acumulación máxima estimada por celda.</p>
 <p>
@@ -123,13 +126,13 @@
 </tr>
 <tr>
 <td>Escenarios guardados</td>
-<td>Nombrar y guardar un escenario. Para recuperarlo, seleccionarlo y pulsar «Cargar configuración». Editar los parámetros y guardar actualiza el escenario cargado.</td>
+<td>Nombrar y guardar un escenario. Para recuperarlo, seleccionarlo y pulsar «Cargar configuración». Usar «Duplicar como nuevo» para guardar una variante con su origen y cambios.</td>
 </tr>
 <tr>
 <td>Consultar resultados</td>
-<td>Seleccionar una ejecución para recuperar su mapa, sus parámetros y sus indicadores sin repetir el cálculo.</td>
+<td>Seleccionar una ejecución por cobertura para recuperar su mapa, parámetros e indicadores. Descargar su informe PDF o elegir dos ejecuciones para comparar A, B y B − A. El diagnóstico ML exige la misma configuración.</td>
 </tr>
-</table>
+<tr><td>Análisis histórico</td><td>Filtrar por territorio, lluvia y motor, inspeccionar frecuencias, índice y evidencia por celda.</td></tr><tr><td>Observaciones y modelos</td><td>El administrador importa evidencia, crea una versión, revisa sus métricas y activa un modelo elegible.</td></tr></table>
 <table>
 <tr>
 <th>Caso de uso</th>

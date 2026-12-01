@@ -63,7 +63,9 @@ sealed class MemoryServer : IServer
         await dispatch(features);
         await bodyFeature.CompleteAsync();
         response.Body.Position = 0;
-        var body = await new StreamReader(response.Body).ReadToEndAsync();
+        var body = response.Headers.ContentType.ToString().StartsWith("application/pdf")
+            ? Convert.ToBase64String(((MemoryStream)response.Body).ToArray())
+            : await new StreamReader(response.Body).ReadToEndAsync();
         return new(response.StatusCode, body, response.Headers.ToDictionary(p => p.Key, p => p.Value.ToString()));
     }
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

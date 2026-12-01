@@ -1,0 +1,109 @@
+{
+  "version": "city-v1-2f3a1705cf2c5f77",
+  "cell_m": 250,
+  "shape": [
+    152,
+    136
+  ],
+  "crs": "EPSG:32720",
+  "domain_area_km2": 1292.0,
+  "report_area_km2": 1152.0,
+  "origin_west_north": [
+    465000,
+    8055000
+  ],
+  "boundary": "closed",
+  "source_sha256": "090104e063e4c4be897a836c7c835152a6c8fb3ce33acf1d9adf2d371603af2d",
+  "source_metadata": {
+    "crs": "EPSG:4326",
+    "bounds": [
+      -64.00013888888888,
+      -17.999861111111112,
+      -63.000138888888884,
+      -16.999861111111112
+    ],
+    "pixel_size": [
+      0.0002777777777777778,
+      0.0002777777777777778
+    ],
+    "nodata": -9999.0
+  },
+  "elevation_min_m": 332.2809644405598,
+  "elevation_max_m": 616.9764713022693,
+  "sources": {
+    "elevation": {
+      "classification": "pública/modelada",
+      "product": "FABDEM V1-2",
+      "resolution": "1 segundo de arco (~30 m)",
+      "aggregation": "promedio a 250 m",
+      "url": "https://data.bris.ac.uk/datasets/s5hqmjcdj8yo2ibzi9b4ew3sn/",
+      "doi": "10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn",
+      "license": "CC BY-NC-SA 4.0",
+      "attribution": "Neal, Hawker, Uhe, Paulo, Sosa, Savage y Sampson, Universidad de Bristol",
+      "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+    },
+    "land_cover": {
+      "classification": "pública/modelada",
+      "product": "ESA WorldCover 2021 v200",
+      "resolution": "10 m nominales",
+      "year": 2021,
+      "tile": "ESA_WorldCover_10m_2021_v200_S18W066_Map.tif",
+      "sha256": "5122209ed25cd8584fb7bea164631519d92b660daac5968e42b7ec9a24dd060c",
+      "aggregation": "Fracción de superficie de cada clase WorldCover, promediada al reproyectar a la malla UTM.",
+      "classes": {
+        "0": "Sin datos",
+        "10": "Arbolado",
+        "20": "Matorral",
+        "30": "Pastizal",
+        "40": "Cultivos",
+        "50": "Zona construida",
+        "60": "Suelo desnudo o vegetación escasa",
+        "70": "Nieve o hielo",
+        "80": "Agua permanente",
+        "90": "Humedal herbáceo",
+        "95": "Manglar",
+        "100": "Musgos y líquenes"
+      },
+      "license": "CC BY 4.0",
+      "attribution": "ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+      "url": "https://esa-worldcover.org/en/data-access"
+    },
+    "slope": {
+      "classification": "derivada",
+      "method": "gradiente del DEM agregado"
+    },
+    "infiltration": {
+      "classification": "sintética provisional",
+      "value_mmh": 5,
+      "coverage": "uniforme en el dominio; la textura SoilGrids se consulta por separado"
+    }
+  },
+  "warnings": [
+    "Cobertura rectangular de Santa Cruz y entorno del Piraí; el límite urbano administrativo no está delimitado.",
+    "La cobertura de suelo corresponde a 2021. La infiltración es provisional y uniforme (5 mm/h).",
+    "Borde cerrado con 1 km de margen alrededor del reporte inicial.",
+    "Simula lluvia local; el caudal del Piraí, sus crecidas y desbordes requieren un modelo fluvial."
+  ],
+  "report_bounds_grid": [
+    4,
+    4,
+    132,
+    148
+  ],
+  "bounds_wgs84": [
+    -63.33049437537621,
+    -17.935052026953258,
+    -63.009424746635936,
+    -17.591300385716707
+  ],
+  "landmarks": [
+    {
+      "name": "Puente Mario Foianini · río Piraí",
+      "lon": -63.2119167,
+      "lat": -17.7499167,
+      "source": "https://es.wikipedia.org/wiki/Puente_Mario_Foianini"
+    }
+  ],
+  "built_km2_in_report": 238.92,
+  "permanent_water_km2_in_report": 9.381
+}

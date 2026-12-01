@@ -10,13 +10,14 @@ EXCLUDED = {'bin', 'obj', '.vs', '.git', '__pycache__', '.pytest_cache', '.venv'
 
 def project_files():
     names = {'.gitignore', 'INICIAR.cmd', 'start.ps1', 'run.py', 'README.md', 'DATA_SOURCES.md', 'requirements.txt', 'dependencies.lock.txt'}
-    for directory in ('api', 'flood', 'web', 'scripts', 'tests', 'data/pilot-v1'):
+    for directory in ('api', 'flood', 'web', 'scripts', 'tests', 'data/pilot-v1', 'data/city-v1'):
         for path in (ROOT / directory).rglob('*'):
             if path.is_file() and not EXCLUDED.intersection(path.relative_to(ROOT).parts):
                 names.add(path.relative_to(ROOT).as_posix())
-    for title in ('CASOS_DE_USO', 'BPMN', 'SPRINT_0', 'SPRINT_1', 'SPRINT_2'):
+    for title in ('CASOS_DE_USO', 'BPMN', 'SPRINT_0', 'SPRINT_1', 'SPRINT_2', 'SPRINT_3'):
         names.add(f'docs/{title}.pdf')
         names.add(f'docs/fuentes/{title}.html')
+    names.update({'docs/ENTIDAD_RELACION.pdf','docs/ENTIDAD_RELACION.png','docs/fuentes/ENTIDAD_RELACION.svg'})
     for name in sorted(names):
         path = ROOT / name
         if path.suffix.lower() in {'.sqlite', '.sqlite3', '.db', '.pyc', '.log', '.exe', '.dll', '.pdb', '.key', '.pem'}:

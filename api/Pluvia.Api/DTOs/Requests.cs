@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 namespace Pluvia.Api;
 
@@ -6,13 +7,14 @@ public record ScenarioInput([property: JsonRequired] double Rain_mm, [property: 
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double[][]? Report_polygon = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double[][]? Drain_polygon = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Local_mmh = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Prefer_ml = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Prefer_ml = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Territory = null)
 {
-    private static void ValidatePolygon(double[][]? p)
+    private static void ValidatePolygon(double[][]? p, int rows, int cols)
     {
         if (p is null) return;
-        if (p.Length is < 3 or > 80 || p.Any(v => v is null || v.Length != 2 || v.Any(n => !double.IsFinite(n) || n < 0 || n > 24)))
-            throw new ApiError(400, "Dibuja entre 3 y 80 vértices dentro de la malla piloto.");
+        if (p.Length is < 3 or > 80 || p.Any(v => v is null || v.Length != 2 || v.Any(n => !double.IsFinite(n) || n < 0) || v[0] > cols || v[1] > rows))
+            throw new ApiError(400, "Dibuja entre 3 y 80 vértices dentro de la malla seleccionada.");
         static double Cross(double[] a,double[] b,double[] c) =>
             (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
         double area=0;
@@ -32,10 +34,11 @@ public record ScenarioInput([property: JsonRequired] double Rain_mm, [property: 
         }
         if(Math.Abs(area)<0.000001) throw new ApiError(400,"El área dibujada es demasiado pequeña.");
     }
-    public void Validate()
+    public void Validate(JsonObject? manifest = null)
     {
-        ValidatePolygon(Report_polygon);
-        ValidatePolygon(Drain_polygon);
+        int rows = manifest?["shape"]?[0]?.GetValue<int>() ?? 24, cols = manifest?["shape"]?[1]?.GetValue<int>() ?? 24;
+        ValidatePolygon(Report_polygon, rows, cols);
+        ValidatePolygon(Drain_polygon, rows, cols);
         if ((Drain_polygon is null) != (Local_mmh is null) || Local_mmh is < 0 or > 100)
             throw new ApiError(400, "Indica un polígono de drenaje y una tasa local entre 0 y 100 mm/h.");
         if (Rain_profile is not null && (Rain_profile.Length is < 1 or > 48 ||
@@ -49,7 +52,7 @@ public record ScenarioInput([property: JsonRequired] double Rain_mm, [property: 
     }
 }
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public record ScenarioRequest([System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(100)] string Name, [System.ComponentModel.DataAnnotations.Required] ScenarioInput Parameters);
+public record ScenarioRequest([System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(100)] string Name, [System.ComponentModel.DataAnnotations.Required] ScenarioInput Parameters, string? Source_scenario_id = null);
 public record SimulationRequest([System.ComponentModel.DataAnnotations.Required][property: JsonPropertyName("scenario_id")] string ScenarioId);
 public record LoginRequest(string Username, string Password);
 public record UserRequest(string Username, string Name, string Password, string Role);
