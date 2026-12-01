@@ -6,7 +6,7 @@ namespace Pluvia.Api;
 public sealed class PythonEngine(string root)
 {
     private readonly SemaphoreSlim slots = new(2);
-    public async Task<JsonObject> Call(object payload, CancellationToken cancellation = default)
+    public async Task<JsonObject> Call(object payload, CancellationToken cancellation = default, TimeSpan? timeLimit = null)
     {
         await slots.WaitAsync(cancellation);
         try
@@ -28,7 +28,7 @@ public sealed class PythonEngine(string root)
             info.Environment["PYTHONIOENCODING"] = "utf-8";
             using var process = Process.Start(info) ?? throw new ApiError(503, "No se pudo iniciar el motor.");
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-            timeout.CancelAfter(TimeSpan.FromMinutes(3));
+            timeout.CancelAfter(timeLimit ?? TimeSpan.FromMinutes(3));
             try
             {
                 var output = process.StandardOutput.ReadToEndAsync(timeout.Token);

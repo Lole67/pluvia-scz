@@ -18,7 +18,14 @@ public sealed class ScenarioEntity
     public string Parameters { get; set; } = "";
     public string CreatedAt { get; set; } = "";
     public string UpdatedAt { get; set; } = "";
+    public ScenarioOriginEntity? Origin { get; set; }
     public ICollection<SimulationEntity> Simulations { get; set; } = new List<SimulationEntity>();
+}
+public sealed class ScenarioOriginEntity
+{
+    public string ScenarioId { get; set; } = "";
+    public string SourceId { get; set; } = "";
+    public string Changes { get; set; } = "{}";
 }
 public sealed class SimulationEntity
 {

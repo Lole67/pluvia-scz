@@ -1,6 +1,6 @@
 # Pluvia SCZ
 
-Aplicación web local para configurar escenarios de lluvia, ejecutar simulaciones y consultar sus resultados sobre una zona piloto de Santa Cruz de la Sierra.
+Aplicación web local para configurar escenarios de lluvia, ejecutar simulaciones y consultar sus resultados sobre Santa Cruz de la Sierra y el entorno del río Piraí. También permite abrir el piloto histórico.
 
 **Es un modelo experimental: no constituye un pronóstico ni un sistema de alertas.**
 
@@ -283,9 +283,10 @@ El contrato completo está en `/swagger/v1/swagger.json`. Las pruebas desde Swag
 - [Informe del Sprint 0 · planificación del equipo](docs/SPRINT_0.pdf).
 - [Informe del Sprint 1 · territorio y primera simulación](docs/SPRINT_1.pdf).
 - [Informe del Sprint 2 · drenaje local, ML y evaluación](docs/SPRINT_2.pdf).
+- [Sprint 3 · cobertura urbana, comparaciones y guía de demostración](docs/SPRINT_3.pdf).
 - [Fuentes y condiciones de los datos](DATA_SOURCES.md).
 
-Los originales editables están en [docs/fuentes](docs/fuentes). Para regenerar los cinco PDF con Edge, Chrome o Chromium, ejecuta `python scripts/export_documentation.py` desde la raíz.
+Los originales editables están en [docs/fuentes](docs/fuentes). Para regenerar los PDF con Edge, Chrome o Chromium, ejecuta `python scripts/export_documentation.py` desde la raíz.
 
 ## Pruebas automatizadas (opcionales para usar la aplicación)
 
@@ -315,7 +316,7 @@ Genera `work/distribution/pluvia-scz.zip` con código, migraciones, datos territ
 
 ## Interpretación
 
-La malla tiene 576 celdas de 250 m; el dominio abarca 36 km² y el reporte central 16 km². El índice equivale al agua máxima simulada en milímetros, limitada a 100. **80 puntos no significan 80 % de probabilidad de inundación.** La infiltración de base es provisional y el drenaje admite una tasa local en un polígono; el borde es cerrado. Las calles son una referencia visual y no participan en el cálculo.
+La cobertura urbana tiene 20.672 celdas de 250 m, un dominio de 1.292 km² y un reporte inicial de 1.152 km². El piloto histórico conserva sus 576 celdas y su reporte de 16 km². El modelo calcula acumulación por lluvia local. Una crecida del Piraí requiere datos de caudal y un modelo fluvial. El índice equivale al agua máxima simulada en milímetros, limitada a 100. **80 puntos no significan 80 % de probabilidad de inundación.** La infiltración de base es provisional y el drenaje admite una tasa local en un polígono; el borde es cerrado. Las calles son una referencia visual y no participan en el cálculo.
 
 Los derivados FABDEM conservan las condiciones CC BY-NC-SA 4.0. Consulta `DATA_SOURCES.md`.
 
@@ -325,3 +326,11 @@ Los derivados FABDEM conservan las condiciones CC BY-NC-SA 4.0. Consulta `DATA_S
 - [Descargas de Python para Windows](https://www.python.org/downloads/windows/).
 - [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0).
 - [Instalación oficial de .NET en Windows](https://learn.microsoft.com/dotnet/core/install/windows).
+
+## Análisis histórico y actualización del modelo
+
+Abrí **Análisis histórico** desde el mapa. Usá el mismo territorio y motor de las ejecuciones que guardaste. Con tres configuraciones distintas se habilita la comparación de frecuencias con el mínimo inicial. La lluvia y la versión de motor permiten acotar la muestra. Seleccioná una celda para consultar sus identificadores y máximos. Una repetición del mismo escenario cuenta una vez por celda. El administrador ve todas las ejecuciones y cada cliente ve las propias.
+
+La sección **Observaciones y modelos** requiere rol administrador. Descargá la plantilla JSON, completala con una fuente externa verificable y elegí **Validar e importar**. El archivo usa filas y columnas desde cero. Una medida de acumulación máxima en milímetros admite los parámetros de lluvia, duración, saturación y drenaje del evento. Conservá como notas las observaciones sin etiqueta compatible. Las predicciones del sistema no son observaciones de campo.
+
+Para entrenar, elegí territorio, semilla y un lote opcional. Revisá las métricas de la versión y la cantidad de observaciones utilizadas antes de activarla. La evaluación de validación y prueba usa escenarios sintéticos reservados. Los lotes y las versiones se guardan junto a la base privada, bajo `research/<territorio>`. En Swagger, **Observaciones y entrenamiento** reúne estas operaciones. **GET /api/analysis** devuelve un resumen por defecto. `grid=true` incluye la malla y `row` y `col` consultan la evidencia de una celda.

@@ -3,3 +3,5 @@ numpy==2.5.4
 rasterio==1.5.2
 pyproj==3.8.0
 pytest==9.2.0
+reportlab==4.4.9
+scikit-learn==1.9.1

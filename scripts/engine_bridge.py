@@ -8,16 +8,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 def main():
     payload = json.load(sys.stdin)
+    if payload.get('operation') == 'train':
+        from version_training import train
+        print(json.dumps(train(payload), allow_nan=False))
+        return
+    if payload.get('operation') == 'report':
+        import base64
+        from flood.run_report import render
+        print(json.dumps({'pdf':base64.b64encode(render(payload['run'],payload.get('name'))).decode('ascii')}))
+        return
     if payload.get('operation') == 'verify_legacy_password':
         from werkzeug.security import check_password_hash
         print(json.dumps({'valid': check_password_hash(payload['hash'], payload['password'])}))
         return
     from flood.simulator import Scenario, simulate
     from flood.territory import load_territory
-    manifest, arrays, _ = load_territory(Path(__file__).resolve().parents[1] / 'data/pilot-v1')
+    params = dict(payload['scenario'])
+    area = params.pop('territory', None) or 'pilot-v1'
+    if area not in ('city-v1', 'pilot-v1'):
+        raise ValueError('Territorio desconocido')
+    directory = Path(__file__).resolve().parents[1] / 'data' / area
+    manifest, arrays, _ = load_territory(directory, geometry=False)
     from flood.areas import fractions, summarize
     import numpy as np
-    params = dict(payload['scenario'])
     prefer_ml = params.pop('prefer_ml', False)
     report = params.pop('report_polygon', None)
     intervention = params.pop('drain_polygon', None)
@@ -29,7 +42,16 @@ def main():
         drainage = scenario.drainage_mmh + fractions(intervention, weights.shape) * (rate - scenario.drainage_mmh)
     from flood.surrogate import features, predict, predict_tree
     from flood.simulator import ENGINE_VERSION, INDEX_VERSION, index_from_max
-    model_path = Path(__file__).resolve().parents[1]/'data/pilot-v1/ml/model.json'
+    model_path = directory/'ml/model.json'
+    if prefer_ml:
+        import os
+        from re import fullmatch
+        research = Path(os.environ.get('PLUVIA_DATA') or directory.parent/'private')/'research'/area
+        pointer = research/'active.txt'
+        if pointer.is_file():
+            selected = pointer.read_text('utf8').strip()
+            if fullmatch(r'v-[0-9a-f]{64}', selected):
+                model_path = research/selected/'model.json'
     model = json.loads(model_path.read_text()) if prefer_ml and model_path.is_file() else {}
     reason = 'Simulador seleccionado.'
     use_ml = False

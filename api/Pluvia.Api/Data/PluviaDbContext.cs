@@ -13,8 +13,14 @@ public sealed class PluviaDbContext(DbContextOptions<PluviaDbContext> options) :
     public DbSet<SessionEntity> Sessions => Set<SessionEntity>();
     public DbSet<MetadataEntity> Metadata => Set<MetadataEntity>();
 
+    // SQLite evaluates these functions in the database, keeping result grids out of history responses.
+    public static string? JsonText(string json, string path) => throw new NotSupportedException();
+    public static double? JsonNumber(string json, string path) => throw new NotSupportedException();
+
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.HasDbFunction(typeof(PluviaDbContext).GetMethod(nameof(JsonText))!).HasName("json_extract").IsBuiltIn();
+        model.HasDbFunction(typeof(PluviaDbContext).GetMethod(nameof(JsonNumber))!).HasName("json_extract").IsBuiltIn();
         model.Entity<UserEntity>(e =>
         {
             e.ToTable("users", t => t.HasCheckConstraint("CK_users_role", "role IN ('admin','client')"));
@@ -29,6 +35,15 @@ public sealed class PluviaDbContext(DbContextOptions<PluviaDbContext> options) :
             e.Property(x => x.CreatedAt).HasColumnName("created_at");
             e.Property(x => x.UpdatedAt).HasColumnName("updated_at");
             e.HasOne(x => x.Owner).WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<ScenarioOriginEntity>(e =>
+        {
+            e.ToTable("scenario_origins");
+            e.HasKey(x => x.ScenarioId);
+            e.Property(x => x.ScenarioId).HasColumnName("scenario_id");
+            e.Property(x => x.SourceId).HasColumnName("source_id");
+            e.HasOne<ScenarioEntity>().WithOne(x => x.Origin).HasForeignKey<ScenarioOriginEntity>(x => x.ScenarioId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ScenarioEntity>().WithMany().HasForeignKey(x => x.SourceId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<SimulationEntity>(e =>
         {

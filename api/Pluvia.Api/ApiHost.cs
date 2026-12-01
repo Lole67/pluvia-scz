@@ -24,10 +24,12 @@ public static class ApiHost
         builder.Services.Configure<ApiBehaviorOptions>(o => o.InvalidModelStateResponseFactory = _ => new BadRequestObjectResult(new ErrorResponse("Solicitud inválida. Revisa los campos obligatorios y los tipos de datos.")));
         builder.Services.AddSingleton(new PythonEngine(root));
         builder.Services.AddSingleton<AccountsService>();
-        builder.Services.AddScoped(s => new SimulationService(s.GetRequiredService<PluviaDbContext>(), s.GetRequiredService<PythonEngine>(), root));
+        builder.Services.AddSingleton(new Territories(root));
+        builder.Services.AddScoped<SimulationService>();
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen(o =>
         {
+            o.OperationFilter<HistoryOperationFilter>();
             o.SwaggerDoc("v1", new OpenApiInfo { Title = "Pluvia SCZ API", Version = "v1", Description = "Inicia sesión en POST /api/auth/login. Copia token y úsalo en Authorize. Los resultados se guardan en SQLite." });
             o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", Description = "Token de sesión devuelto por /api/auth/login" });
             o.AddSecurityRequirement(document => new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] });
@@ -66,8 +68,10 @@ public static class ApiHost
             catch (BadHttpRequestException) { context.Response.StatusCode = 400; await context.Response.WriteAsJsonAsync(new { error = "Solicitud inválida. Revisa los campos y tipos de datos." }); }
             catch (Exception e) { app.Logger.LogError(e, "Error procesando la solicitud"); context.Response.StatusCode = 500; await context.Response.WriteAsJsonAsync(new { error = "No se pudo completar la operación." }); }
         });
-        app.UseSwagger(); app.UseSwaggerUI(o => o.SwaggerEndpoint("/swagger/v1/swagger.json", "Pluvia SCZ v1"));
+        app.UseSwagger();
+        app.UseSwaggerUI(o => o.SwaggerEndpoint("/swagger/v1/swagger.json", "Pluvia SCZ v1"));
         app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(Path.Combine(root, "flood/static")), RequestPath = "/static" });
+        app.MapGet("/analysis", () => Results.File(Path.Combine(root,"web","analysis.html"),"text/html")).ExcludeFromDescription();
         app.MapControllers();
         foreach (var path in new[] { "/", "/login", "/account", "/admin/users" })
             app.MapGet(path, () => Results.File(Path.Combine(root, "web", path == "/" ? "index.html" : "account.html"), "text/html")).ExcludeFromDescription();

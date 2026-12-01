@@ -85,6 +85,29 @@ namespace Pluvia.Api.Data.Migrations
                     b.ToTable("scenarios", (string)null);
                 });
 
+            modelBuilder.Entity("Pluvia.Api.Entities.ScenarioOriginEntity", b =>
+                {
+                    b.Property<string>("ScenarioId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("scenario_id");
+
+                    b.Property<string>("Changes")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("changes");
+
+                    b.Property<string>("SourceId")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("source_id");
+
+                    b.HasKey("ScenarioId");
+
+                    b.HasIndex("SourceId");
+
+                    b.ToTable("scenario_origins", (string)null);
+                });
+
             modelBuilder.Entity("Pluvia.Api.Entities.SessionEntity", b =>
                 {
                     b.Property<string>("TokenHash")
@@ -217,6 +240,21 @@ namespace Pluvia.Api.Data.Migrations
                     b.Navigation("Owner");
                 });
 
+            modelBuilder.Entity("Pluvia.Api.Entities.ScenarioOriginEntity", b =>
+                {
+                    b.HasOne("Pluvia.Api.Entities.ScenarioEntity", null)
+                        .WithOne("Origin")
+                        .HasForeignKey("Pluvia.Api.Entities.ScenarioOriginEntity", "ScenarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Pluvia.Api.Entities.ScenarioEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SourceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Pluvia.Api.Entities.SessionEntity", b =>
                 {
                     b.HasOne("Pluvia.Api.Entities.UserEntity", "User")
@@ -247,6 +285,8 @@ namespace Pluvia.Api.Data.Migrations
 
             modelBuilder.Entity("Pluvia.Api.Entities.ScenarioEntity", b =>
                 {
+                    b.Navigation("Origin");
+
                     b.Navigation("Simulations");
                 });
 
