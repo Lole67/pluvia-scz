@@ -17,7 +17,7 @@ def project_files():
     for title in ('CASOS_DE_USO', 'BPMN', 'SPRINT_0', 'SPRINT_1', 'SPRINT_2', 'SPRINT_3'):
         names.add(f'docs/{title}.pdf')
         names.add(f'docs/fuentes/{title}.html')
-    names.update({'docs/ENTIDAD_RELACION.pdf','docs/ENTIDAD_RELACION.png','docs/fuentes/ENTIDAD_RELACION.svg'})
+    names.update({'docs/Ejemplo_Informe_Vial.pdf', 'docs/ENTIDAD_RELACION.pdf', 'docs/ENTIDAD_RELACION.png', 'docs/fuentes/ENTIDAD_RELACION.svg'})
     for name in sorted(names):
         path = ROOT / name
         if path.suffix.lower() in {'.sqlite', '.sqlite3', '.db', '.pyc', '.log', '.exe', '.dll', '.pdb', '.key', '.pem'}:

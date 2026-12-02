@@ -52,7 +52,7 @@ public sealed class SimulationsController(SimulationService service) : Controlle
         Ok(await service.Get(UserAccount, id, view));
 
     [HttpGet("api/runs/{id}/report.pdf")]
-    [EndpointSummary("Descargar el informe PDF de una ejecución guardada")]
+    [EndpointSummary("Descargar el PDF con los tramos viales afectados y el resumen de la ejecución")]
     [ProducesResponseType<FileContentResult>(200, "application/pdf")]
     [ProducesResponseType<ErrorResponse>(404, "application/json")]
     [ProducesResponseType<ErrorResponse>(409, "application/json")]

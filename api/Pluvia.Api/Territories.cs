@@ -15,11 +15,12 @@ public sealed class Territories
     public Territories(string root)
     {
         areas = new[] { Pilot, City }.ToDictionary(id => id, id => new Lazy<TerritoryResponse>(() => Read(root, id)));
-        histories = areas.Keys.ToDictionary(id => id, id => new Lazy<ZoneHistory>(() =>
-            JsonSerializer.Deserialize<ZoneHistory>(File.ReadAllText(Path.Combine(root, "data", id, "zone-history.json")), JsonDefaults.Options)!));
+        histories = (from id in areas.Keys from kind in new[] { "zone", "district" } select (id, kind))
+            .ToDictionary(key => key.id + "/" + key.kind, key => new Lazy<ZoneHistory>(() =>
+            JsonSerializer.Deserialize<ZoneHistory>(File.ReadAllText(Path.Combine(root, "data", key.id, key.kind + "-history.json")), JsonDefaults.Options)!));
     }
 
-    public ZoneHistory GetHistory(string id) => histories.TryGetValue(id, out var history)
+    public ZoneHistory GetHistory(string id, bool districts = false) => histories.TryGetValue(id + (districts ? "/district" : "/zone"), out var history)
         ? history.Value : throw new ApiError(400, "Cobertura territorial desconocida.");
 
     public TerritoryResponse Get(string? id)

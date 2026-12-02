@@ -17,7 +17,7 @@ async function refresh() {
   el('zones').replaceChildren();
   el('status').textContent = 'Consultando simulaciones…';
   try {
-    const data = await call('/api/analysis/zones?territory=' + territory());
+    const data = await call('/api/analysis/zones?districts=true&territory=' + territory());
     if (revision !== generation) return;
     el('status').textContent = data.total + ' escenarios distintos · ' + data.reference +
       ' del catálogo sintético' + (data.saved ? ' + ' + data.saved + ' del historial guardado' : '');

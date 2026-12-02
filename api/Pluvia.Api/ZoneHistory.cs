@@ -4,7 +4,7 @@ namespace Pluvia.Api;
 
 public sealed record ZoneSample(ScenarioInput Parameters, bool[] Affected);
 public sealed record ZoneHistory(string Territory_version, string Engine_version, int[] Shape,
-    int[][] Bounds, ZoneSample[] Scenarios)
+    int[][] Bounds, ZoneSample[] Scenarios, string[]? Labels = null, int[][]? Cells = null)
 {
     private static readonly string[] Names =
         ["Noroeste", "Norte", "Noreste", "Oeste", "Centro", "Este", "Suroeste", "Sur", "Sureste"];
@@ -16,7 +16,8 @@ public sealed record ZoneHistory(string Territory_version, string Engine_version
     public object Rank(Database database, Account account, CancellationToken cancellation)
     {
         var seen = new HashSet<string>();
-        var counts = new int[Bounds.Length];
+        var names = Labels ?? Names;
+        var counts = new int[names.Length];
         foreach (var sample in Scenarios)
         {
             if (!seen.Add(Key(sample.Parameters))) continue;
@@ -48,8 +49,15 @@ public sealed record ZoneHistory(string Territory_version, string Engine_version
             if (seen.Contains(key) || reader.IsDBNull(1)) continue;
             var peaks = JsonSerializer.Deserialize<double[][]>(reader.GetString(1));
             if (peaks?.Length != Shape[0] || peaks.Any(r => r?.Length != Shape[1])) continue;
-            for (int i = 0; i < Bounds.Length; i++)
+            for (int i = 0; i < counts.Length; i++)
             {
+                if (Cells is not null)
+                {
+                    var cells = Cells[i];
+                    int affected = cells.Count(index => peaks[index / Shape[1]][index % Shape[1]] >= 50);
+                    if (affected * 10 >= cells.Length) counts[i]++;
+                    continue;
+                }
                 var b = Bounds[i];
                 int wet = 0;
                 for (int r = b[0]; r < b[1]; r++)
@@ -59,7 +67,7 @@ public sealed record ZoneHistory(string Territory_version, string Engine_version
             }
             seen.Add(key);
         }
-        var zones = Names.Select((name, i) => new { name, affected = counts[i] })
+        var zones = names.Select((name, i) => new { name, affected = counts[i] })
             .OrderByDescending(zone => zone.affected);
         return new { total = seen.Count, reference = referenceCount, saved = seen.Count - referenceCount, zones };
     }

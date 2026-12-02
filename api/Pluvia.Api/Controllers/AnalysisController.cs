@@ -9,11 +9,11 @@ namespace Pluvia.Api.Controllers;
 public sealed class AnalysisController(Database database, Territories areas) : ControllerBase
 {
     [HttpGet("zones")]
-    [EndpointSummary("Ordenar nueve sectores por frecuencia de afectación en el historial de simulaciones")]
-    public IActionResult Zones(string territory = Territories.City)
+    [EndpointSummary("Frecuencia de afectación por sector o distrito municipal (districts=true)")]
+    public IActionResult Zones(string territory = Territories.City, bool districts = false)
     {
         var account = AccountsService.Current(HttpContext);
-        return Ok(areas.GetHistory(territory).Rank(database, account, HttpContext.RequestAborted));
+        return Ok(areas.GetHistory(territory, districts).Rank(database, account, HttpContext.RequestAborted));
     }
 
     [HttpGet]

@@ -11,11 +11,11 @@
   <label for="territory">Territorio</label>
   <select id="territory"><option value="city-v1">Santa Cruz y río Piraí</option><option value="pilot-v1">Piloto histórico</option></select>
   <figure aria-labelledby="chart-title" aria-describedby="rule">
-    <h2 id="chart-title">¿Qué zonas se afectan con más frecuencia?</h2>
-    <p id="rule">Una zona cuenta como afectada cuando al menos el 10 % de su superficie alcanza 50 mm de acumulación máxima. Cada barra muestra en cuántas simulaciones ocurrió.</p>
+    <h2 id="chart-title">¿Qué distritos se afectan con más frecuencia?</h2>
+    <p id="rule">Un distrito cuenta como afectado cuando al menos el 10 % de sus celdas dentro del reporte alcanza 50 mm de acumulación máxima. Cada barra muestra en cuántas simulaciones ocurrió.</p>
     <p id="status" role="status"></p>
     <ol id="zones" aria-label="Zonas ordenadas de mayor a menor frecuencia"></ol>
-    <figcaption>Los nueve sectores se ubican por orientación dentro del área de reporte. Los porcentajes describen los escenarios simulados.</figcaption>
+    <figcaption>Cada celda de 250 m se asigna por su centro a un distrito o área de planificación. Se cuenta solo la porción cubierta por el reporte. Límites del Gobierno Autónomo Municipal de Santa Cruz de la Sierra.</figcaption>
   </figure>
 <details hidden id="admin"><summary>Observaciones y modelos · Administración</summary><p>Cada territorio ya tiene un modelo entrenado. Solo se crea otra versión cuando pulsás el botón de entrenamiento. Subí un JSON con observaciones externas documentadas. Fila y columna comienzan en cero en el archivo.</p><a href="/static/observaciones-formato.json" download>Descargar plantilla JSON</a><form id="upload"><label>Lote de observaciones<input id="file" type="file" accept=".json" required></label><button>Validar e importar</button></form><form id="training"><label>Lote<select id="batch"><option value="">Solo catálogo sintético</option></select></label><label>Semilla<input id="seed" value="43" type="number" min="0" max="2147483647" required></label><button>Crear versión y entrenar</button></form><p id="notice" role="status"></p><div id="versions"></div></details>
 </main>
