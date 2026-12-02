@@ -37,3 +37,17 @@ Mapa base: © OpenStreetMap contributors, https://www.openstreetmap.org/copyrigh
 ## Código y otros datos
 
 No se ha elegido una licencia de distribución para el código propio. No atribuirle automáticamente la licencia de FABDEM ni añadir MIT sin una decisión del autor. Las bibliotecas externas mantienen sus licencias respectivas. Un repositorio público no equivale a conceder una licencia de código abierto.
+
+## Distritos y cartografía vial de los reportes
+
+Los límites provienen de la Secretaría de Planificación del Gobierno Autónomo Municipal de Santa Cruz de la Sierra. Se utiliza el centro de la celda dentro de la máscara de reporte. Las áreas fuera de polígonos quedan fuera del gráfico. Los nombres de los distritos 1–15 siguen la nomenclatura municipal y el Parque Industrial se identifica como área DI. [Capa distrital](https://github.com/YoViajo/geodatos/blob/a46fc63ec6f2edb2f23bf3fe58a93035ae3a2789/gsc/scz_distritos_municipales_planif.geojson) · [Nombres distritales, GAMSC, pág. 17](https://cultura.gmsantacruz.gob.bo/pdf/larga-noche-de-los-museos/2024/Encuesta%20de%20Percepci%C3%B3n%20Larga%20Noche%20de%20los%20Museos%202024.pdf#page=17)
+
+Las bases viales derivadas `data/{city-v1,pilot-v1}/streets.json.gz` se distribuyen bajo ODbL 1.0. © colaboradores de OpenStreetMap. Se conservaron las vías con nombre de dos instantáneas. Para las clases de carretera principal, primaria, secundaria y terciaria se utilizó el extracto de noviembre de 2026. Para vías residenciales, de convivencia y sin clasificar se utilizó el extracto central de febrero de 2026. Las clases se seleccionan por separado para evitar duplicar la misma red. La cobertura del inventario varía dentro del territorio. [Vías principales](https://github.com/nicolas-miranda-b/ruteo-reparto/blob/b7c60aee9dab5c2e5d4813a5d04809e438a640b6/data/scz_vias.json) · [Vías locales, Overpass](https://github.com/oscaralvarocc/VIAL/blob/e49bc47e110bd51d89d8cbc29839eac40ae94e39/proyectoconejm/cache/473edce0a685453475604bf75d98d28f15e478c4.json) · [Licencia y atribución](https://www.openstreetmap.org/copyright)
+
+Para reconstruir los dos productos descargá esos tres archivos y ejecutá:
+
+```powershell
+python scripts/prepare_geography.py scz_vias.json 473edce0a685453475604bf75d98d28f15e478c4.json scz_distritos_municipales_planif.geojson
+```
+
+El proceso une aristas contiguas del mismo nombre, conserva ramas y calzadas separadas y proyecta los trazados a EPSG:32720. Los PDF miden solo la longitud de los intervalos continuos afectados en el polígono. Los puntos de referencia usan otras vías con nombre en el trazado o coordenadas WGS84.

@@ -651,3 +651,59 @@ def test_import_train_activate_and_permissions(api):
     api.call('POST',activate,{},admin)
     run = api.call('POST','/api/simulate?view=summary',dict(PARAMS,prefer_ml=True),admin,201)
     assert (run['motor'],run['engine_version'])==('ml',version['model_version'])
+
+
+def test_zone_ranking_includes_catalog_and_distinct_visible_simulations(api):
+    path = '/api/analysis/zones'
+    api.call('GET', path, expected=401)
+    admin = api.login()
+    api.call('GET', path+'?territory=unknown', token=admin, expected=400)
+    initial = api.call('GET', path, token=admin)
+    assert (initial['reference'], initial['saved'], initial['total']) == (70, 0, 70)
+    assert initial['zones'][0] == {'name': 'Sureste', 'affected': 53}
+    assert len(initial['zones']) == 9
+
+    api.call('POST', '/api/users', dict(username='guest', name='Guest', password=PASSWORD, role='client'), admin, 201)
+    client = api.login('guest')
+    path += '?territory=pilot-v1'
+    initial = api.call('GET', path, token=client)
+    reference = json.loads((ROOT/'data/pilot-v1/ml/catalog.json').read_text())[0]['parameters']
+    api.call('POST','/api/simulate?view=summary',reference,client,201)
+    assert api.call('GET',path,token=client) == initial
+
+    event = dict(PARAMS,rain_mm=99)
+    run = api.call('POST','/api/simulate',event,admin,201)
+    api.call('POST','/api/simulate?view=summary',dict(event,report_polygon=[[8,8],[10,8],[8,10]]),admin,201)
+    result = api.call('GET',path,token=admin)
+    assert result['total'] == initial['total']+1 and result['saved'] == 1
+    peaks = np.asarray(run['maximum_mm'])[4:20,4:20]
+    before = {z['name']:z['affected'] for z in initial['zones']}
+    expected = []
+    for strip in np.array_split(peaks,3):
+        for part in np.array_split(strip,3,axis=1):
+            expected.append(int(np.count_nonzero(part>=50)*10 >= part.size))
+    names = ['Noroeste','Norte','Noreste','Oeste','Centro','Este','Suroeste','Sur','Sureste']
+    assert {z['name']:z['affected'] for z in result['zones']} == {
+        name:before[name]+delta for name,delta in zip(names,expected,strict=True)}
+    assert api.call('GET',path,token=client) == initial
+
+
+def test_district_history_uses_only_report_cells_and_distinct_events(api):
+    admin = api.login()
+    path = '/api/analysis/zones?territory=pilot-v1&districts=true'
+    api.call('GET',path,expected=401)
+    seed = api.call('GET',path,token=admin)
+    assert seed['reference']==70 and seed['saved']==0
+    history = json.loads((ROOT/'data/pilot-v1/district-history.json').read_text('utf8'))
+    assert len(seed['zones'])==len(history['labels'])==5
+    assert all('DM' in z['name'] for z in seed['zones'])
+    event = dict(PARAMS,rain_mm=97)
+    run = api.call('POST','/api/simulate',event,admin,201)
+    api.call('POST','/api/simulate?view=summary',event,admin,201)
+    after = api.call('GET',path,token=admin)
+    assert after['saved']==1
+    before = {z['name']:z['affected'] for z in seed['zones']}
+    peaks = np.array(run['maximum_mm']).ravel()
+    assert {z['name']:z['affected'] for z in after['zones']} == {
+        name:before[name]+int(np.count_nonzero(peaks[group]>=50)*10>=len(group))
+        for name,group in zip(history['labels'],history['cells'],strict=True)}

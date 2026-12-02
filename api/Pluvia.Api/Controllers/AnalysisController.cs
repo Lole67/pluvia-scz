@@ -8,6 +8,14 @@ namespace Pluvia.Api.Controllers;
 [Tags("Análisis histórico")]
 public sealed class AnalysisController(Database database, Territories areas) : ControllerBase
 {
+    [HttpGet("zones")]
+    [EndpointSummary("Frecuencia de afectación por sector o distrito municipal (districts=true)")]
+    public IActionResult Zones(string territory = Territories.City, bool districts = false)
+    {
+        var account = AccountsService.Current(HttpContext);
+        return Ok(areas.GetHistory(territory, districts).Rank(database, account, HttpContext.RequestAborted));
+    }
+
     [HttpGet]
     [EndpointSummary("Frecuencia y acumulación por celda para configuraciones distintas")]
     public IActionResult Get(string territory="city-v1", string motor="simulator", double minRain=0,

@@ -8,6 +8,8 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import ImageReader, simpleSplit
 from reportlab.pdfgen import canvas
 
+from flood.street_page import draw as draw_street_page
+
 COLORS = ['#d3ebee','#81c6ce','#338fa9','#303e80']
 NAMES = ['Baja', 'Media', 'Alta', 'Muy alta']
 
@@ -27,6 +29,7 @@ def render(run, name):
     buf = BytesIO()
     c = canvas.Canvas(buf, pagesize=A4, pageCompression=1)
     c.setTitle('Pluvia SCZ · Informe de ejecución ' + run['run_id'])
+    draw_street_page(c,run,peak,weights,name)
     def line(x,y,text,size=10,bold=False,color='#183541'):
         c.setFillColor(HexColor(color)); c.setFont('Helvetica-Bold' if bold else 'Helvetica',size)
         c.drawString(x,y,str(text))

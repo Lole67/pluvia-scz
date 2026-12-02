@@ -329,8 +329,18 @@ Los derivados FABDEM conservan las condiciones CC BY-NC-SA 4.0. Consulta `DATA_S
 
 ## Análisis histórico y actualización del modelo
 
-Abrí **Análisis histórico** desde el mapa. Usá el mismo territorio y motor de las ejecuciones que guardaste. Con tres configuraciones distintas se habilita la comparación de frecuencias con el mínimo inicial. La lluvia y la versión de motor permiten acotar la muestra. Seleccioná una celda para consultar sus identificadores y máximos. Una repetición del mismo escenario cuenta una vez por celda. El administrador ve todas las ejecuciones y cada cliente ve las propias.
+Abrí **Análisis histórico** desde el mapa. El gráfico ordena los distritos municipales y el área del Parque Industrial presentes en la malla por la cantidad de escenarios en los que al menos el 10 % de sus celdas dentro del reporte alcanzó 50 mm de acumulación máxima. Usá el selector para cambiar de territorio. La ciudad y el piloto incluyen cada uno 70 simulaciones sintéticas precalculadas. Se suman los escenarios distintos del simulador físico de la misma versión que podés consultar en tu historial. Los polígonos de reporte no alteran la superficie de referencia del gráfico. Las intervenciones que cambian el cálculo sí cuentan como configuraciones diferentes.
+
+El resumen por distrito se obtiene de las matrices del catálogo y los polígonos municipales con `scripts/prepare_geography.py`. Las celdas se asignan según su centro. Las fuentes y el procedimiento de preparación se encuentran en `DATA_SOURCES.md`. La aplicación lo carga directamente. La API del gráfico es `GET /api/analysis/zones?territory=city-v1&districts=true`.
 
 La sección **Observaciones y modelos** requiere rol administrador. Descargá la plantilla JSON, completala con una fuente externa verificable y elegí **Validar e importar**. El archivo usa filas y columnas desde cero. Una medida de acumulación máxima en milímetros admite los parámetros de lluvia, duración, saturación y drenaje del evento. Conservá como notas las observaciones sin etiqueta compatible. Las predicciones del sistema no son observaciones de campo.
 
 Para entrenar, elegí territorio, semilla y un lote opcional. Revisá las métricas de la versión y la cantidad de observaciones utilizadas antes de activarla. La evaluación de validación y prueba usa escenarios sintéticos reservados. Los lotes y las versiones se guardan junto a la base privada, bajo `research/<territorio>`. En Swagger, **Observaciones y entrenamiento** reúne estas operaciones. **GET /api/analysis** devuelve un resumen por defecto. `grid=true` incluye la malla y `row` y `col` consultan la evidencia de una celda.
+
+### Calles y avenidas en el PDF
+
+Podés abrir el [informe de ejemplo de una lluvia de 100 mm en dos horas](docs/Ejemplo_Informe_Vial.pdf).
+
+Abrí una ejecución del historial y pulsá **Descargar informe PDF**. La primera página destaca hasta cinco tramos viales continuos por su longitud dentro de celdas con al menos 50 mm de acumulación máxima. La segunda presenta el área, las categorías y los parámetros de la simulación. Cada tramo tiene referencias de sus extremos y, donde existe cobertura municipal, el distrito de su punto medio. En ausencia de un cruce cercano se muestran latitud y longitud.
+
+La cartografía con nombre se distribuye con el proyecto. Cubre principalmente avenidas urbanas y calles locales del área central. Una zona sin vías identificadas tiene su propio mensaje en el informe. El PDF expresa exposición simulada en celdas de 250 m. Se pueden consultar los mismos resultados desde Swagger con `GET /api/runs/{id}/report.pdf`.

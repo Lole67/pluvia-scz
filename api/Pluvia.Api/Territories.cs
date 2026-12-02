@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text.Json.Nodes;
+using System.Text.Json;
 
 namespace Pluvia.Api;
 
@@ -9,10 +10,18 @@ public sealed class Territories
     public const string City = "city-v1";
     private readonly Dictionary<string, Lazy<TerritoryResponse>> areas;
 
+    private readonly Dictionary<string, Lazy<ZoneHistory>> histories;
+
     public Territories(string root)
     {
         areas = new[] { Pilot, City }.ToDictionary(id => id, id => new Lazy<TerritoryResponse>(() => Read(root, id)));
+        histories = (from id in areas.Keys from kind in new[] { "zone", "district" } select (id, kind))
+            .ToDictionary(key => key.id + "/" + key.kind, key => new Lazy<ZoneHistory>(() =>
+            JsonSerializer.Deserialize<ZoneHistory>(File.ReadAllText(Path.Combine(root, "data", key.id, key.kind + "-history.json")), JsonDefaults.Options)!));
     }
+
+    public ZoneHistory GetHistory(string id, bool districts = false) => histories.TryGetValue(id + (districts ? "/district" : "/zone"), out var history)
+        ? history.Value : throw new ApiError(400, "Cobertura territorial desconocida.");
 
     public TerritoryResponse Get(string? id)
     {
